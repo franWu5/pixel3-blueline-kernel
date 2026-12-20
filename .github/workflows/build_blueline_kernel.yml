@@ -67,6 +67,11 @@ jobs:
       - name: Build Image.lz4 (Official AOSP clang-r416183b LTO+CFI)
         working-directory: kernel
         run: |
+          sudo fallocate -l 16G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
           export PATH="$GITHUB_WORKSPACE/clang/bin:$GITHUB_WORKSPACE/gcc64/bin:$GITHUB_WORKSPACE/gcc32/bin:$PATH"
           export LD_LIBRARY_PATH="$GITHUB_WORKSPACE/clang/lib64:${LD_LIBRARY_PATH:-}"
           export ARCH=arm64
