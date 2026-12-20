@@ -67,6 +67,8 @@ jobs:
           export CROSS_COMPILE=aarch64-linux-gnu-
           export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
           make O=out b1c1_defconfig
+          ./scripts/config --file out/.config -d LTO_CLANG -d CFI_CLANG -d CFI_PERMISSIVE
+          make O=out olddefconfig
           make -j$(nproc) O=out \
             CC=clang \
             LD=ld.lld \
