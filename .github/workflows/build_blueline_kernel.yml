@@ -8,9 +8,9 @@ on:
         type: boolean
         default: true
       enable_ksu_next:
-        description: "Integrate KernelSU-Next (legacy 4.9)"
+        description: "Integrate KernelSU-Next (legacy 4.9, requires manual hooks)"
         type: boolean
-        default: true
+        default: false
       lineage_date:
         description: "LineageOS 22.2 official boot.img build date (YYYYMMDD) for repacking"
         type: string
@@ -69,6 +69,7 @@ jobs:
           make O=out b1c1_defconfig
           make -j$(nproc) O=out \
             CC=clang \
+            LD=ld.lld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CLANG_TRIPLE_ARM32=arm-linux-gnueabi- \
             CLANG_TARGET_ARM32="--target=arm-linux-gnueabi" \
