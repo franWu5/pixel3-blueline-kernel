@@ -71,7 +71,6 @@ jobs:
           make O=out olddefconfig
           make -j$(nproc) O=out \
             CC=clang \
-            LD=ld.lld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CLANG_TRIPLE_ARM32=arm-linux-gnueabi- \
             CLANG_TARGET_ARM32="--target=arm-linux-gnueabi" \
