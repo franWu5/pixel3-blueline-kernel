@@ -77,11 +77,6 @@ jobs:
             CLANG_PREFIX32="-B/usr/arm-linux-gnueabi/bin" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            AR=llvm-ar \
-            NM=llvm-nm \
-            OBJCOPY=llvm-objcopy \
-            OBJDUMP=llvm-objdump \
-            STRIP=llvm-strip \
             Image.lz4-dtb
           ls -lh out/arch/arm64/boot/Image.lz4-dtb
 
