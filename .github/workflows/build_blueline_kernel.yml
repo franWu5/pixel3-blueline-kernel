@@ -29,14 +29,27 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             bc bison build-essential ccache curl device-tree-compiler flex git libssl-dev \
-            libncurses5-dev lz4 python3 python-is-python3 cpio unzip zip \
-            clang-14 llvm-14 lld-14 \
-            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+            libncurses5-dev lz4 python3 python-is-python3 cpio unzip zip
 
       - name: Clone LineageOS 22.2 Pixel 3 (msm-4.9) kernel
         run: |
           git clone --depth=1 -b lineage-22.2 \
             https://github.com/LineageOS/android_kernel_google_msm-4.9.git kernel
+
+      - name: Download Official AOSP Toolchains (clang-r416183b + gcc-4.9)
+        run: |
+          mkdir -p clang gcc64 gcc32
+          curl -fL -o clang.tar.gz \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android12-release/clang-r416183b.tar.gz
+          tar -xzf clang.tar.gz -C clang && rm -f clang.tar.gz
+
+          curl -fL -o gcc64.tar.gz \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/heads/android12-release.tar.gz
+          tar -xzf gcc64.tar.gz -C gcc64 && rm -f gcc64.tar.gz
+
+          curl -fL -o gcc32.tar.gz \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/refs/heads/android12-release.tar.gz
+          tar -xzf gcc32.tar.gz -C gcc32 && rm -f gcc32.tar.gz
 
       - name: Apply hardware fingerprint spoof patches
         if: ${{ inputs.enable_hw_spoof }}
@@ -51,35 +64,24 @@ jobs:
           echo "CONFIG_KSU=y" >> arch/arm64/configs/b1c1_defconfig
           echo "CONFIG_KSU_KPROBES_HOOK=n" >> arch/arm64/configs/b1c1_defconfig
 
-      - name: Build Image.lz4-dtb (b1c1_defconfig with LTO+CFI)
+      - name: Build Image.lz4 (Official AOSP clang-r416183b LTO+CFI)
         working-directory: kernel
         run: |
-          GOLD_SO=$(find /usr/lib/llvm-14 -name "LLVMgold.so" | head -n 1)
-          echo "Found LLVMgold.so: $GOLD_SO"
-          test -n "$GOLD_SO"
-          GOLD_DIR=$(dirname "$GOLD_SO")
-          sudo mkdir -p /usr/lib/bfd-plugins
-          sudo ln -sf "$GOLD_SO" /usr/lib/bfd-plugins/LLVMgold.so
-          export LD_LIBRARY_PATH="$GOLD_DIR:${LD_LIBRARY_PATH:-}"
-          export PATH="/usr/lib/llvm-14/bin:$PATH"
+          export PATH="$GITHUB_WORKSPACE/clang/bin:$GITHUB_WORKSPACE/gcc64/bin:$GITHUB_WORKSPACE/gcc32/bin:$PATH"
+          export LD_LIBRARY_PATH="$GITHUB_WORKSPACE/clang/lib64:${LD_LIBRARY_PATH:-}"
           export ARCH=arm64
           export SUBARCH=arm64
-          export CROSS_COMPILE=aarch64-linux-gnu-
-          export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+          export CROSS_COMPILE=aarch64-linux-android-
+          export CROSS_COMPILE_ARM32=arm-linux-androideabi-
           make O=out b1c1_defconfig
           make -j$(nproc) O=out \
             CC=clang \
-            AR=llvm-ar \
-            NM=llvm-nm \
             CLANG_TRIPLE=aarch64-linux-gnu- \
-            CLANG_TRIPLE_ARM32=arm-linux-gnueabi- \
-            CLANG_TARGET_ARM32="--target=arm-linux-gnueabi" \
-            CLANG_PREFIX32="-B/usr/arm-linux-gnueabi/bin" \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            CROSS_COMPILE=aarch64-linux-android- \
+            CROSS_COMPILE_ARM32=arm-linux-androideabi- \
             LOCALVERSION=-gdf5cccf77f2a \
-            Image.lz4-dtb
-          ls -lh out/arch/arm64/boot/Image out/arch/arm64/boot/Image.lz4 out/arch/arm64/boot/Image.lz4-dtb
+            Image.lz4
+          ls -lh out/arch/arm64/boot/Image out/arch/arm64/boot/Image.lz4
 
       - name: Repack into LineageOS 22.2 boot.img
         run: |
