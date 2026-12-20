@@ -71,6 +71,8 @@ jobs:
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CLANG_TRIPLE_ARM32=arm-linux-gnueabi- \
+            CLANG_TARGET_ARM32="--target=arm-linux-gnueabi" \
+            CLANG_PREFIX32="-B/usr/arm-linux-gnueabi/bin" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
             AR=llvm-ar \
