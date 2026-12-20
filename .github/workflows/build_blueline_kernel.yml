@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            bc bison build-essential ccache curl flex git libssl-dev \
+            bc bison build-essential ccache curl device-tree-compiler flex git libssl-dev \
             libncurses5-dev lz4 python3 python-is-python3 cpio unzip zip \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
