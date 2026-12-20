@@ -144,26 +144,30 @@ def patch_socinfo(kdir: str) -> None:
     if "#include <linux/random.h>" not in src:
         src = src.replace("#include <linux/slab.h>", "#include <linux/slab.h>\n#include <linux/random.h>", 1)
 
-    target = """uint32_t socinfo_get_serial_number(void)
+    target = """static ssize_t
+msm_get_serial_number(struct device *dev,
+			struct device_attribute *attr,
+			char *buf)
 {
-	return socinfo ?
-		(socinfo_format >= SOCINFO_VERSION(0, 10) ?
-			socinfo->v0_10.serial_number : 0)
-		: 0;
+	return snprintf(buf, PAGE_SIZE, "%u\\n",
+		socinfo_get_serial_number());
 }"""
     replacement = """static uint32_t spoof_soc_serial_cached;
 
-uint32_t socinfo_get_serial_number(void)
+static ssize_t
+msm_get_serial_number(struct device *dev,
+			struct device_attribute *attr,
+			char *buf)
 {
 	if (unlikely(!spoof_soc_serial_cached)) {
 		uint32_t rnd = 0;
 		get_random_bytes(&rnd, sizeof(rnd));
 		spoof_soc_serial_cached = (rnd & 0x7FFFFFFF) | 0x10000000;
 	}
-	return spoof_soc_serial_cached;
+	return snprintf(buf, PAGE_SIZE, "%u\\n", spoof_soc_serial_cached);
 }"""
     if target not in src:
-        raise RuntimeError(f"Could not find socinfo_get_serial_number target in {path}")
+        raise RuntimeError(f"Could not find msm_get_serial_number target in {path}")
     src = src.replace(target, replacement, 1)
 
     with open(path, "w", encoding="utf-8", newline="\n") as f:
