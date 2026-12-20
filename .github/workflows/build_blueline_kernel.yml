@@ -58,40 +58,45 @@ jobs:
           echo "CONFIG_KSU=y" >> arch/arm64/configs/b1c1_defconfig
           echo "CONFIG_KSU_KPROBES_HOOK=n" >> arch/arm64/configs/b1c1_defconfig
 
-      - name: Build Image.lz4-dtb (b1c1_defconfig)
+      - name: Build Image.lz4-dtb (b1c1_defconfig with LTO+CFI)
         working-directory: kernel
         run: |
+          GOLD_SO=$(find "$GITHUB_WORKSPACE/clang" -name "LLVMgold.so" | head -n 1)
+          echo "Found LLVMgold.so: $GOLD_SO"
+          GOLD_DIR=$(dirname "$GOLD_SO")
+          sudo mkdir -p /usr/lib/bfd-plugins
+          sudo ln -sf "$GOLD_SO" /usr/lib/bfd-plugins/LLVMgold.so
+          export LD_LIBRARY_PATH="$GOLD_DIR:${LD_LIBRARY_PATH:-}"
           export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
           export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
           make O=out b1c1_defconfig
-          ./scripts/config --file out/.config -d LTO_CLANG -d CFI_CLANG -d CFI_PERMISSIVE
-          make O=out olddefconfig
           make -j$(nproc) O=out \
             CC=clang \
+            AR=llvm-ar \
+            NM=llvm-nm \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CLANG_TRIPLE_ARM32=arm-linux-gnueabi- \
             CLANG_TARGET_ARM32="--target=arm-linux-gnueabi" \
             CLANG_PREFIX32="-B/usr/arm-linux-gnueabi/bin" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            LOCALVERSION=-gdf5cccf77f2a \
             Image.lz4-dtb
-          ls -lh out/arch/arm64/boot/Image.lz4-dtb
+          ls -lh out/arch/arm64/boot/Image out/arch/arm64/boot/Image.lz4 out/arch/arm64/boot/Image.lz4-dtb
 
       - name: Repack into LineageOS 22.2 boot.img
         run: |
           mkdir -p repack
           cd repack
-          # Download official LineageOS 22.2 boot.img
           DATE="${{ inputs.lineage_date }}"
           curl -fL -o stock_boot.img \
             "https://mirror.math.princeton.edu/pub/lineageos/full/blueline/${DATE}/boot.img" || \
           curl -fL -o stock_boot.img \
             "https://ftp.acc.umu.se/mirror/lineageos/full/blueline/${DATE}/boot.img"
 
-          # Download magiskboot x86_64
           curl -fL -o magisk.apk \
             "https://github.com/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk"
           unzip -j magisk.apk lib/x86_64/libmagiskboot.so -d .
@@ -99,7 +104,7 @@ jobs:
           chmod +x magiskboot
 
           ./magiskboot unpack stock_boot.img
-          cp "$GITHUB_WORKSPACE/kernel/out/arch/arm64/boot/Image.lz4-dtb" kernel
+          cp "$GITHUB_WORKSPACE/kernel/out/arch/arm64/boot/Image" kernel
           ./magiskboot repack stock_boot.img boot_blueline_spoof.img
           ls -lh boot_blueline_spoof.img
 
@@ -109,4 +114,4 @@ jobs:
           name: pixel3-blueline-los22-spoof-boot
           path: |
             repack/boot_blueline_spoof.img
-            kernel/out/arch/arm64/boot/Image.lz4-dtb
+            kernel/out/arch/arm64/boot/Image.lz4
