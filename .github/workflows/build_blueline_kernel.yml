@@ -30,20 +30,13 @@ jobs:
           sudo apt-get install -y \
             bc bison build-essential ccache curl device-tree-compiler flex git libssl-dev \
             libncurses5-dev lz4 python3 python-is-python3 cpio unzip zip \
+            clang-14 llvm-14 lld-14 \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
       - name: Clone LineageOS 22.2 Pixel 3 (msm-4.9) kernel
         run: |
           git clone --depth=1 -b lineage-22.2 \
             https://github.com/LineageOS/android_kernel_google_msm-4.9.git kernel
-
-      - name: Download AOSP Clang toolchain
-        run: |
-          mkdir -p clang
-          curl -fL -o clang.tar.gz \
-            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android13-release/clang-r450784d.tar.gz
-          tar -xzf clang.tar.gz -C clang
-          rm -f clang.tar.gz
 
       - name: Apply hardware fingerprint spoof patches
         if: ${{ inputs.enable_hw_spoof }}
@@ -61,13 +54,14 @@ jobs:
       - name: Build Image.lz4-dtb (b1c1_defconfig with LTO+CFI)
         working-directory: kernel
         run: |
-          GOLD_SO=$(find "$GITHUB_WORKSPACE/clang" -name "LLVMgold.so" | head -n 1)
+          GOLD_SO=$(find /usr/lib/llvm-14 -name "LLVMgold.so" | head -n 1)
           echo "Found LLVMgold.so: $GOLD_SO"
+          test -n "$GOLD_SO"
           GOLD_DIR=$(dirname "$GOLD_SO")
           sudo mkdir -p /usr/lib/bfd-plugins
           sudo ln -sf "$GOLD_SO" /usr/lib/bfd-plugins/LLVMgold.so
           export LD_LIBRARY_PATH="$GOLD_DIR:${LD_LIBRARY_PATH:-}"
-          export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
+          export PATH="/usr/lib/llvm-14/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
